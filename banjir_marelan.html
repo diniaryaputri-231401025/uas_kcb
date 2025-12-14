@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sistem Deteksi Banjir Medan Marelan</title>
+    <style>
+        /* --- CSS (TAMPILAN) --- */
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #00c6ff, #0072ff);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            margin: 0;
+            padding: 20px;
+        }
+
+        .container {
+            background: white;
+            padding: 30px;
+            border-radius: 15px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.2);
+            width: 100%;
+            max-width: 500px;
+            animation: fadeIn 0.8s ease-in-out;
+        }
+
+        h1 {
+            text-align: center;
+            color: #333;
+            margin-bottom: 5px;
+            font-size: 24px;
+        }
+
+        p.subtitle {
+            text-align: center;
+            color: #666;
+            margin-bottom: 25px;
+            font-size: 14px;
+        }
+
+        .form-group {
+            margin-bottom: 15px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 5px;
+            color: #444;
+            font-weight: 600;
+        }
+
+        input, select {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #ddd;
+            border-radius: 8px;
+            font-size: 16px;
+            box-sizing: border-box; /* Agar padding tidak melebarkan kotak */
+            transition: border-color 0.3s;
+        }
+
+        input:focus, select:focus {
+            border-color: #0072ff;
+            outline: none;
+        }
+
+        button {
+            width: 100%;
+            padding: 15px;
+            background: #0072ff;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 18px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: background 0.3s;
+            margin-top: 10px;
+        }
+
+        button:hover {
+            background: #005bb5;
+        }
+
+        /* Hasil Prediksi */
+        #result-box {
+            display: none; /* Sembunyi dulu */
+            margin-top: 25px;
+            padding: 20px;
+            border-radius: 10px;
+            text-align: center;
+            border: 2px solid transparent;
+        }
+
+        .risk-value {
+            font-size: 32px;
+            font-weight: bold;
+            margin: 10px 0;
+        }
+
+        .status-badge {
+            display: inline-block;
+            padding: 5px 15px;
+            border-radius: 20px;
+            color: white;
+            font-weight: bold;
+            margin-bottom: 10px;
+        }
+
+        .recommendation {
+            font-style: italic;
+            color: #555;
+            margin-top: 10px;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(-20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Warna Status */
+        .safe { background-color: #d4edda; color: #155724; border-color: #c3e6cb; }
+        .warning { background-color: #fff3cd; color: #856404; border-color: #ffeeba; }
+        .alert { background-color: #ffe5d0; color: #fd7e14; border-color: #ffdec0; }
+        .danger { background-color: #f8d7da; color: #721c24; border-color: #f5c6cb; }
+
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <h1>🌊 Deteksi Banjir Marelan</h1>
+        <p class="subtitle">Sistem Peringatan Dini Berbasis Web</p>
+
+        <div class="form-group">
+            <label for="hujan">🌧️ Curah Hujan (mm)</label>
+            <input type="number" id="hujan" placeholder="Contoh: 50" min="0">
+        </div>
+
+        <div class="form-group">
+            <label for="durasi">⏱️ Durasi Hujan (Jam)</label>
+            <input type="number" id="durasi" placeholder="Contoh: 3" min="0" step="0.5">
+        </div>
+
+        <div class="form-group">
+            <label for="pasang">🌊 Tinggi Pasang Laut (Meter)</label>
+            <input type="number" id="pasang" placeholder="Contoh: 0.8" min="0" step="0.1">
+        </div>
+
+        <div class="form-group">
+            <label for="drainase">Kondisi Drainase</label>
+            <select id="drainase">
+                <option value="Baik">Baik (Lancar)</option>
+                <option value="Sedang">Sedang</option>
+                <option value="Buruk">Buruk (Tersumbat)</option>
+            </select>
+        </div>
+
+        <button onclick="hitungRisiko()">🔍 CEK PREDIKSI</button>
+
+        <div id="result-box">
+            <div id="status-badge" class="status-badge">Menunggu...</div>
+            <div class="risk-value" id="risk-text">0%</div>
+            <p class="recommendation" id="suggestion">Masukkan data untuk melihat hasil.</p>
+        </div>
+    </div>
+
+    <script>
+        // --- JAVASCRIPT (LOGIKA) ---
+        
+        function hitungRisiko() {
+            // 1. Ambil Nilai dari Input HTML
+            let hujan = parseFloat(document.getElementById('hujan').value) || 0;
+            let durasi = parseFloat(document.getElementById('durasi').value) || 0;
+            let pasang = parseFloat(document.getElementById('pasang').value) || 0;
+            let drainase = document.getElementById('drainase').value;
+
+            // 2. Simulasi AI Base Prediction (Menggantikan Model Python)
+            // Rumus pendekatan linear sederhana berdasarkan pola data training
+            let base_risk = hujan * 0.6; 
+
+            // 3. Logika Hybrid (Rule-Based Adjustment) - Sama seperti di Colab
+            let tambahan_risk = 0;
+
+            // Logika Durasi
+            if (durasi > 2.0) tambahan_risk += 10;
+            if (durasi > 5.0) tambahan_risk += 20;
+
+            // Logika Pasang (Rob)
+            if (pasang > 1.0) tambahan_risk += 15;
+            if (pasang > 2.0) tambahan_risk += 30;
+
+            // Logika Drainase
+            if (drainase === "Buruk") {
+                tambahan_risk += 25;
+            } else if (drainase === "Sedang") {
+                tambahan_risk += 10;
+            }
+
+            // Hitung Total
+            let total_risk = base_risk + tambahan_risk;
+            
+            // Batasi Maksimal 100% dan Minimal 0%
+            if (total_risk > 100) total_risk = 100;
+            if (total_risk < 0) total_risk = 0;
+
+            // 4. Tentukan Kategori & Warna
+            let status = "";
+            let saran = "";
+            let cssClass = "";
+
+            if (total_risk < 30) {
+                status = "AMAN 🟢";
+                saran = "Aktivitas normal. Saluran air terpantau aman.";
+                cssClass = "safe";
+            } else if (total_risk < 60) {
+                status = "WASPADA (Siaga 3) 🟡";
+                saran = "Waspada genangan lokal. Cek parit depan rumah.";
+                cssClass = "warning";
+            } else if (total_risk < 85) {
+                status = "SIAGA (Siaga 2) 🟠";
+                saran = "Risiko tinggi! Amankan barang elektronik ke tempat tinggi.";
+                cssClass = "alert";
+            } else {
+                status = "AWAS (Siaga 1) 🔴";
+                saran = "BAHAYA BANJIR BESAR! Segera evakuasi diri sekarang.";
+                cssClass = "danger";
+            }
+
+            // 5. Update Tampilan HTML
+            let resultBox = document.getElementById('result-box');
+            let statusBadge = document.getElementById('status-badge');
+
+            // Reset Kelas Warna Lama
+            resultBox.className = ""; 
+            statusBadge.style.backgroundColor = ""; 
+
+            // Tambah Kelas Baru
+            resultBox.classList.add(cssClass);
+            
+            // Set Warna Badge Manual sesuai kondisi
+            if(cssClass === 'safe') statusBadge.style.backgroundColor = "#28a745";
+            if(cssClass === 'warning') statusBadge.style.backgroundColor = "#ffc107"; statusBadge.style.color = "black";
+            if(cssClass === 'alert') statusBadge.style.backgroundColor = "#fd7e14";
+            if(cssClass === 'danger') statusBadge.style.backgroundColor = "#dc3545";
+
+            document.getElementById('risk-text').innerText = total_risk.toFixed(1) + "%";
+            document.getElementById('status-badge').innerText = status;
+            document.getElementById('suggestion').innerText = saran;
+
+            // Munculkan Kotak Hasil
+            resultBox.style.display = "block";
+        }
+    </script>
+</body>
+</html>
